@@ -88,7 +88,7 @@ services:
       BUILTIN_SCRAPE_LATIN_QUERIES_ONLY: "false"
       JELLYFIN_IMAGE_DELIVERY: relay
       ADDON_PROXY: "${ADDON_PROXY:-}"
-      ADDON_PROXY_CONFIG: "image.tmdb.org:true,api.knaben.org:true,tmdb.elfhosted.com:true,v3-cinemeta.strem.io:true,skyhook.sonarr.tv:true,remuxdb.1632022.xyz:true"
+      ADDON_PROXY_CONFIG: "image.tmdb.org:true,api.themoviedb.org:true,api.knaben.org:true,tmdb.elfhosted.com:true,v3-cinemeta.strem.io:true,skyhook.sonarr.tv:true,remuxdb.1632022.xyz:true"
       TORRENT_ENGINE: "true"
       TORRENT_CACHE_SIZE: "${TORRENT_CACHE_SIZE:-50GB}"
       TORRENT_MEMORY_LIMIT: "1GB"

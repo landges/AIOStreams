@@ -26,4 +26,8 @@ RUN ["/nodejs/bin/node", "/tmp/patch-images.cjs"]
 RUN ["/nodejs/bin/node", "--check", "/app/packages/server/dist/routes/jellyfin/images.js"]
 COPY deploy/home/invitations/ /app/packages/server/dist/invitations/
 RUN ["/nodejs/bin/node", "/app/packages/server/dist/invitations/install.mjs"]
+COPY deploy/home/collect-search.mjs /app/packages/core/dist/builtins/prowlarr/collect-search.mjs
+COPY deploy/home/patch-search.cjs /tmp/patch-search.cjs
+RUN ["/nodejs/bin/node", "/tmp/patch-search.cjs"]
+RUN ["/nodejs/bin/node", "--check", "/app/packages/core/dist/builtins/prowlarr/addon.js"]
 COPY --from=web /build/packages/web/dist/ /app/packages/web/dist/

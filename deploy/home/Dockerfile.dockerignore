@@ -11,6 +11,8 @@
 !packages/frontend/public/**
 !resources/**
 !deploy/home/patch-images.cjs
+!deploy/home/collect-search.mjs
+!deploy/home/patch-search.cjs
 !deploy/home/invitations/*.mjs
 !deploy/home/invitations/admin.html
 **/.env*
