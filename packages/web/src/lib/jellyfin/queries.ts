@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import {
-  keepPreviousData,
   type QueryCache,
   queryOptions,
   useInfiniteQuery,
@@ -300,10 +299,11 @@ export function useUpcoming() {
 }
 
 /** The library's episodes airing between two dates, aired ones included. */
-export function useCalendar(from: Date, to: Date) {
+export function useCalendar(from: Date, to: Date, enabled = true) {
   const { client, user } = useSession();
   return useQuery({
     queryKey: [...useKey(), 'calendar', from.getTime(), to.getTime()],
+    enabled,
     meta: { cache: 'home' },
     queryFn: () =>
       client.get<BaseItemDtoQueryResult>('/Items', {
@@ -358,6 +358,8 @@ export function defaultGenre(
   );
 }
 
+const SEARCH_CACHE_MS = 15 * 60_000;
+
 export function useSearch(
   term: string,
   types = 'Movie,Series',
@@ -367,16 +369,23 @@ export function useSearch(
   return useQuery({
     queryKey: [...useKey(), 'search', types, term],
     meta: { cache: 'search' },
-    queryFn: () =>
-      client.get<BaseItemDtoQueryResult>('/Items', {
-        userId: user.Id,
-        SearchTerm: term,
-        Recursive: true,
-        IncludeItemTypes: types,
-        Limit: 48,
-      }),
+    queryFn: ({ signal }) =>
+      client.get<BaseItemDtoQueryResult>(
+        '/Items',
+        {
+          userId: user.Id,
+          SearchTerm: term,
+          Recursive: true,
+          IncludeItemTypes: types,
+          Limit: 48,
+        },
+        signal
+      ),
     enabled: enabled && term.length >= 2,
-    placeholderData: keepPreviousData,
+    // A catalog timeout can look like an empty page. Retry it on the next search.
+    staleTime: (query) =>
+      query.state.data?.Items?.length ? SEARCH_CACHE_MS : 0,
+    gcTime: SEARCH_CACHE_MS,
   });
 }
 
@@ -388,16 +397,19 @@ export function useSearchSuggestions(
   const { client, user } = useSession();
   return useQuery({
     queryKey: [...useKey(), 'search-suggestions', term, limit],
-    queryFn: () =>
-      client.get<SearchHintResult>('/Search/Hints', {
-        userId: user.Id,
-        SearchTerm: term,
-        IncludeItemTypes: 'Movie,Series',
-        Limit: limit,
-      }),
+    queryFn: ({ signal }) =>
+      client.get<SearchHintResult>(
+        '/Search/Hints',
+        {
+          userId: user.Id,
+          SearchTerm: term,
+          IncludeItemTypes: 'Movie,Series',
+          Limit: limit,
+        },
+        signal
+      ),
     enabled: enabled && term.length >= 2,
     staleTime: 5 * 60_000,
-    placeholderData: keepPreviousData,
   });
 }
 

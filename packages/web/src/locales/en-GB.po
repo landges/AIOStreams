@@ -7,6 +7,54 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en-GB\n"
 
+#: src/app/sign-in/page.tsx
+msgid "This invitation is invalid, expired or already used."
+msgstr "This invitation is invalid, expired or already used."
+
+#: src/app/sign-in/page.tsx
+msgid "That user name is taken. Choose another."
+msgstr "That user name is taken. Choose another."
+
+#: src/app/sign-in/page.tsx
+msgid "Check your user name and password."
+msgstr "Check your user name and password."
+
+#: src/app/sign-in/page.tsx
+msgid "Registration is unavailable. Try again later."
+msgstr "Registration is unavailable. Try again later."
+
+#: src/app/sign-in/page.tsx
+msgid "Create account"
+msgstr "Create account"
+
+#: src/app/sign-in/page.tsx
+msgid "Use a one-time code from the administrator."
+msgstr "Use a one-time code from the administrator."
+
+#: src/app/sign-in/page.tsx
+msgid "Account created. Sign in without the code."
+msgstr "Account created. Sign in without the code."
+
+#: src/app/sign-in/page.tsx
+msgid "3–32 Latin letters, digits, hyphens or underscores. Start with a letter or digit."
+msgstr "3–32 Latin letters, digits, hyphens or underscores. Start with a letter or digit."
+
+#: src/app/sign-in/page.tsx
+msgid "8–128 characters"
+msgstr "8–128 characters"
+
+#: src/app/sign-in/page.tsx
+msgid "Invitation code"
+msgstr "Invitation code"
+
+#: src/app/sign-in/page.tsx
+msgid "Back to sign in"
+msgstr "Back to sign in"
+
+#: src/app/sign-in/page.tsx
+msgid "Register with an invitation"
+msgstr "Register with an invitation"
+
 #: src/features/party/in-party.tsx
 msgid "(you)"
 msgstr "(you)"
@@ -6823,3 +6871,87 @@ msgstr "Your watch history and totals."
 #: src/lib/playback/links.ts
 msgid "YouTube video"
 msgstr "YouTube video"
+
+#: src/app/anime/page.tsx
+msgid "Anime"
+msgstr "Anime"
+
+#: src/app/anime/page.tsx
+msgid "Search AniLiberty"
+msgstr "Search AniLiberty"
+
+#: src/app/anime/page.tsx
+msgid "Genre"
+msgstr "Genre"
+
+#: src/app/anime/page.tsx
+msgid "All genres"
+msgstr "All genres"
+
+#: src/app/anime/page.tsx
+msgid "Reload genres"
+msgstr "Reload genres"
+
+#: src/app/anime/page.tsx
+msgid "New releases"
+msgstr "New releases"
+
+#: src/app/anime/page.tsx
+msgid "Ongoing"
+msgstr "Ongoing"
+
+#: src/app/anime/page.tsx
+msgid "Popular"
+msgstr "Popular"
+
+#: src/app/anime/page.tsx
+msgid "Most favourited among the 50 latest updates."
+msgstr "Most favourited among the 50 latest updates."
+
+#: src/app/anime/page.tsx
+msgid "Show more"
+msgstr "Show more"
+
+#: src/app/anime/page.tsx
+msgid "Torrents"
+msgstr "Torrents"
+
+#: src/app/anime/page.tsx
+msgid "No torrents available."
+msgstr "No torrents available."
+
+#: src/app/anime/page.tsx
+msgid "Seeders: {seeders}"
+msgstr "Seeders: {seeders}"
+
+#: src/app/anime/page.tsx
+msgid "Find on my server"
+msgstr "Find on my server"
+
+#: src/app/anime/page.tsx
+msgid "Synopsis"
+msgstr "Synopsis"
+
+#: src/app/anime/page.tsx
+msgid "This release is unavailable on AniLiberty."
+msgstr "This release is unavailable on AniLiberty."
+
+#: src/app/anime/page.tsx
+msgid "Could not load AniLiberty."
+msgstr "Could not load AniLiberty."
+
+#: src/app/calendar/page.tsx
+msgid "Expected"
+msgstr "Expected"
+
+#: src/app/calendar/page.tsx
+msgid "Mine"
+msgstr "Mine"
+
+#: src/app/calendar/page.tsx
+msgid "AniLiberty publishes a schedule for the current week only."
+msgstr "AniLiberty publishes a schedule for the current week only."
+
+#: src/app/calendar/page.tsx
+msgid "Retry AniLiberty schedule"
+msgstr "Retry AniLiberty schedule"

@@ -1,0 +1,40 @@
+name: aiostreams-https
+services:
+  web:
+    image: nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    network_mode: host
+    restart: unless-stopped
+    user: "${APP_UID:?}:${APP_GID:?}"
+    entrypoint: [nginx, -c, /config/nginx.conf, -g, "daemon off;"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    volumes:
+      - ${HTTPS_STATE:?}/config:/config:ro
+      - ${HTTPS_STATE:?}/letsencrypt/live/${DUCKDNS_NAME:?}.duckdns.org:/certs/live/${DUCKDNS_NAME:?}.duckdns.org:ro
+      - ${HTTPS_STATE:?}/letsencrypt/archive/${DUCKDNS_NAME:?}.duckdns.org:/certs/archive/${DUCKDNS_NAME:?}.duckdns.org:ro
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"
+  certbot:
+    image: certbot/certbot@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    profiles: [maintenance]
+    user: "${APP_UID:?}:${APP_GID:?}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ${HTTPS_STATE:?}/letsencrypt:/etc/letsencrypt
+      - ${HTTPS_STATE:?}/work:/var/lib/letsencrypt
+      - ${HTTPS_STATE:?}/log:/var/log/letsencrypt
+      - ./duckdns.py:/hooks/duckdns.py:ro
+    environment:
+      DUCKDNS_NAME: "${DUCKDNS_NAME:?}"
+    secrets: [duckdns]
+
+secrets:
+  duckdns:
+    environment: DUCKDNS_TOKEN

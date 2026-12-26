@@ -6,6 +6,54 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 
+#: src/app/sign-in/page.tsx
+msgid "This invitation is invalid, expired or already used."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "That user name is taken. Choose another."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Check your user name and password."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Registration is unavailable. Try again later."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Create account"
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Use a one-time code from the administrator."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Account created. Sign in without the code."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "3–32 Latin letters, digits, hyphens or underscores. Start with a letter or digit."
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "8–128 characters"
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Invitation code"
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Back to sign in"
+msgstr ""
+
+#: src/app/sign-in/page.tsx
+msgid "Register with an invitation"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "(you)"
 msgstr ""
@@ -6821,4 +6869,88 @@ msgstr ""
 
 #: src/lib/playback/links.ts
 msgid "YouTube video"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Anime"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Search AniLiberty"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Genre"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "All genres"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Reload genres"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "New releases"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Ongoing"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Popular"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Most favourited among the 50 latest updates."
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Show more"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Torrents"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "No torrents available."
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Seeders: {seeders}"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Find on my server"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Synopsis"
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "This release is unavailable on AniLiberty."
+msgstr ""
+
+#: src/app/anime/page.tsx
+msgid "Could not load AniLiberty."
+msgstr ""
+
+#: src/app/calendar/page.tsx
+msgid "Expected"
+msgstr ""
+
+#: src/app/calendar/page.tsx
+msgid "Mine"
+msgstr ""
+
+#: src/app/calendar/page.tsx
+msgid "AniLiberty publishes a schedule for the current week only."
+msgstr ""
+
+#: src/app/calendar/page.tsx
+msgid "Retry AniLiberty schedule"
 msgstr ""

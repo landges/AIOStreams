@@ -142,6 +142,7 @@ export function LinkRow({ links }: { links: (SignInLink | false | null)[] }) {
       {shown.map((link) => (
         <Button
           key={link.label}
+          type="button"
           size="sm"
           intent="gray-subtle"
           className="rounded-full"
@@ -193,6 +194,7 @@ function signInCopy(
 
 export function SignInPage({
   onSignIn,
+  registrationClient,
   defaultUsername = '',
   user,
   avatar = null,
@@ -200,6 +202,7 @@ export function SignInPage({
   onChangeServer,
 }: {
   onSignIn: (username: string, password: string) => Promise<void>;
+  registrationClient?: JellyfinClient;
   defaultUsername?: string;
   /** Picked from the server's list, so only their secret is asked for. */
   user?: UserDto;
@@ -209,7 +212,15 @@ export function SignInPage({
 }) {
   const info = useServerInfo();
   const configSignIn = !!info.features.configSignIn;
-  const copy = signInCopy(configSignIn, info.pinSignIn, !!user, info.personal);
+  const [registering, setRegistering] = React.useState(false);
+  const [code, setCode] = React.useState('');
+  const [created, setCreated] = React.useState(false);
+  const copy = signInCopy(
+    configSignIn && !registrationClient,
+    info.pinSignIn,
+    !!user,
+    info.personal
+  );
   const [username, setUsername] = React.useState(user?.Name ?? defaultUsername);
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
@@ -220,15 +231,43 @@ export function SignInPage({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
+    let registered = false;
     try {
+      if (registering && registrationClient) {
+        await registrationClient.post('/Users/RegisterByInvite', {
+          Username: username.trim(),
+          Pw: password,
+          Code: code.trim(),
+        });
+        registered = true;
+        setCreated(true);
+        setRegistering(false);
+        setCode('');
+      }
       await onSignIn(
         username.trim(),
         pin === null ? password : `${password}/${pin}`
       );
     } catch (err) {
-      if ((err as Error).message === PIN_REQUIRED) {
+      if (
+        registering &&
+        !registered &&
+        err instanceof JellyfinError &&
+        err.status !== 429
+      ) {
+        setError(
+          err.status === 403
+            ? t`This invitation is invalid, expired or already used.`
+            : err.status === 409
+              ? t`That user name is taken. Choose another.`
+              : err.status === 400
+                ? t`Check your user name and password.`
+                : t`Registration is unavailable. Try again later.`
+        );
+      } else if ((err as Error).message === PIN_REQUIRED) {
         setError(pin ? t`That did not match. Try again.` : null);
         setPin('');
       } else {
@@ -258,13 +297,29 @@ export function SignInPage({
               />
             )}
             <h1 data-ui="page-title" className="text-xl font-semibold">
-              {user ? user.Name : t`Sign in`}
+              {registering ? t`Create account` : user ? user.Name : t`Sign in`}
             </h1>
-            <p className="text-sm text-[--muted]">{copy.help}</p>
+            <p className="text-sm text-[--muted]">
+              {registering
+                ? t`Use a one-time code from the administrator.`
+                : created
+                  ? t`Account created. Sign in without the code.`
+                  : copy.help}
+            </p>
           </div>
           {!user && (
             <TextInput
               label={copy.username}
+              help={
+                registering
+                  ? t`3–32 Latin letters, digits, hyphens or underscores. Start with a letter or digit.`
+                  : undefined
+              }
+              pattern={
+                registering ? '[a-zA-Z0-9][a-zA-Z0-9_\\-]{2,31}' : undefined
+              }
+              autoCapitalize="none"
+              disabled={busy}
               value={username}
               onValueChange={setUsername}
               autoComplete="username"
@@ -275,6 +330,11 @@ export function SignInPage({
           {/* A Jellyfin account can have no password; a configuration always has one. */}
           <PasswordInput
             label={copy.password}
+            help={registering ? t`8–128 characters` : undefined}
+            minLength={registering ? 8 : undefined}
+            maxLength={registering ? 128 : undefined}
+            autoComplete={registering ? 'new-password' : 'current-password'}
+            disabled={busy}
             autoFocus={!!user || !!defaultUsername}
             value={password}
             onValueChange={(value) => {
@@ -283,6 +343,18 @@ export function SignInPage({
             }}
             required={configSignIn}
           />
+          {registering && (
+            <TextInput
+              label={t`Invitation code`}
+              autoComplete="off"
+              spellCheck={false}
+              value={code}
+              onValueChange={setCode}
+              maxLength={80}
+              disabled={busy}
+              required
+            />
+          )}
           <AnimatePresence initial={false}>
             {pin !== null && (
               <motion.div
@@ -314,15 +386,31 @@ export function SignInPage({
             className="w-full rounded-full"
             loading={busy}
           >
-            <Trans>Sign in</Trans>
+            {registering ? t`Create account` : t`Sign in`}
           </Button>
           <LinkRow
             links={[
-              ...links,
-              !!onChangeServer && {
-                label: t`Change server`,
-                onClick: onChangeServer,
-              },
+              !!registrationClient &&
+                !busy && {
+                  label: registering
+                    ? t`Back to sign in`
+                    : t`Register with an invitation`,
+                  onClick: () => {
+                    setRegistering(!registering);
+                    setPassword('');
+                    setCode('');
+                    setPin(null);
+                    setError(null);
+                    setCreated(false);
+                  },
+                },
+              ...(!registering && !busy ? links : []),
+              !busy &&
+                !registering &&
+                !!onChangeServer && {
+                  label: t`Change server`,
+                  onClick: onChangeServer,
+                },
             ]}
           />
         </form>
@@ -584,6 +672,9 @@ export function SignInScreen({
   return (
     <SignInPage
       key={user?.Id ?? 'typed'}
+      registrationClient={
+        info.features.invitations && !user && !personal ? client : undefined
+      }
       onSignIn={onSignIn}
       defaultUsername={defaultUsername}
       user={user ?? undefined}

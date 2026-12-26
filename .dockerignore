@@ -7,3 +7,6 @@
 **/data
 .env
 .git
+**/.env
+**/.env.*
+deploy/home/

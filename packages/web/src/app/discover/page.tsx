@@ -1,6 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
+import { Button } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { useSession } from '@/lib/jellyfin/session';
@@ -363,6 +364,16 @@ export function DiscoverPage({
                     )
                   }
                 />
+              )}
+              {__ANILIBERTY__ && (
+                <Button
+                  size="sm"
+                  intent="gray-outline"
+                  className="rounded-full"
+                  onClick={() => navigate(to.anime)}
+                >
+                  <Trans>Anime</Trans>
+                </Button>
               )}
               <PillTabs
                 pick="press"

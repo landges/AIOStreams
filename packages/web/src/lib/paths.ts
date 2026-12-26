@@ -11,8 +11,16 @@ export const to = {
   home: '/',
   history: '/history',
   downloads: '/downloads',
-  calendar: (month?: string) =>
-    month ? `/calendar?month=${month}` : '/calendar',
+  anime: '/anime',
+  animeRelease: (id: number, episode?: number) =>
+    `/anime/${id}${episode ? `?episode=${episode}` : ''}`,
+  calendar: (month?: string, source?: string) => {
+    const params = new URLSearchParams();
+    if (month) params.set('month', month);
+    if (source) params.set('source', source);
+    const query = params.toString();
+    return query ? `/calendar?${query}` : '/calendar';
+  },
   favourites: (kind?: string) =>
     kind ? `/favourites?kind=${kind}` : '/favourites',
   live: (opts: { group?: string; view?: string } = {}) => {

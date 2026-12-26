@@ -1,5 +1,7 @@
 # AIOStreams for Android
 
+For the separately signed ARM64 **AIOStreams RU**, see [Сборка обновлений AIOStreams RU](README-ru.md).
+
 The AIOStreams app (`packages/web`) in a WebView over native video. The page draws every screen,
 including the player's controls; the app plays through libmpv beneath it and speaks the desktop
 app's bridge as `window.aiostreamsApp`, so `src/lib/hosts/shell` in the web app drives both.

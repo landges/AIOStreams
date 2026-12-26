@@ -1,0 +1,115 @@
+name: aiostreams-home
+services:
+  aniliberty-indexer:
+    image: ghcr.io/retrilzzy/aniliberty-indexer:0.2.2@sha256:47c80eb0f0cd6819c3d1721d81c87486151030660ce297e437154718c50a6f6b
+    restart: unless-stopped
+    networks: [default]
+    environment:
+      ANILIBERTY_API: https://aniliberty.top/api/v1
+      ANILIBERTY_SITE: https://aniliberty.top
+      TORRENT_TITLE_TEMPLATE: "{title_latin_clean} S{season}{episodes} [RUS] [{type} {quality} {codec}] ({year}) [AniLiberty Series]"
+      TORRENT_MOVIE_TITLE_TEMPLATE: "{title_latin_clean} ({year}) [RUS] [{type} {quality} {codec}] [AniLiberty Movie]"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 128m
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+    networks:
+      - default
+      - proxy
+    restart: unless-stopped
+    environment:
+      PUID: "${APP_UID:?Set in .env}"
+      PGID: "${APP_GID:?Set in .env}"
+      TZ: Europe/Moscow
+    ports:
+      - "127.0.0.1:9696:9696"
+    volumes:
+      - ./prowlarr:/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9696/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    cpus: 1
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  aiostreams:
+    image: aiostreams-home-aiostreams:${SOURCE_COMMIT:-local}
+    build:
+      context: ${AIOSTREAMS_SOURCE:-../..}
+      dockerfile: deploy/home/Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-local}
+    depends_on:
+      prowlarr:
+        condition: service_healthy
+        required: false
+    networks:
+      - default
+      - proxy
+    user: "${APP_UID:?Set in .env}:${APP_GID:?Set in .env}"
+    restart: unless-stopped
+    ports:
+      - "${LAN_IP:?Set LAN_IP}:${HTTP_PORT:-3000}:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      BASE_URL: "http://${LAN_IP:?Set LAN_IP}:${HTTP_PORT:-3000}"
+      DATABASE_URI: sqlite://./data/db.sqlite
+      SECRET_KEY: "${SECRET_KEY:?Set in .env}"
+      AIOSTREAMS_AUTH: "admin:${ADMIN_PASSWORD:?Set in .env},player:${PLAYER_PASSWORD:?Set in .env}"
+      AIOSTREAMS_AUTH_PERMISSIONS: admin=admin,player=service
+      AIOSTREAMS_AUTH_REQUIRED: "true"
+      ALLOW_PRIVATE_URLS: "false"
+      BUILTIN_PROWLARR_URL: "http://prowlarr:9696"
+      BUILTIN_PROWLARR_API_KEY: "${PROWLARR_API_KEY:-}"
+      BUILTIN_PROWLARR_SEARCH_TIMEOUT: "10000"
+      BUILTIN_PROWLARR_SEARCH_CACHE_TTL: "3600"
+      BUILTIN_PROWLARR_INDEXERS_CACHE_TTL: "300"
+      BUILTIN_SCRAPE_TITLE_LANGUAGES: "prowlarr:default,ru"
+      BUILTIN_SCRAPE_LATIN_QUERIES_ONLY: "false"
+      JELLYFIN_IMAGE_DELIVERY: relay
+      ADDON_PROXY: "${ADDON_PROXY:-}"
+      ADDON_PROXY_CONFIG: "image.tmdb.org:true,api.knaben.org:true,tmdb.elfhosted.com:true,v3-cinemeta.strem.io:true,skyhook.sonarr.tv:true,remuxdb.1632022.xyz:true"
+      TORRENT_ENGINE: "true"
+      TORRENT_CACHE_SIZE: "${TORRENT_CACHE_SIZE:-50GB}"
+      TORRENT_MEMORY_LIMIT: "1GB"
+      TORRENT_UPLOAD_LIMIT: "2MB"
+      TORRENT_SEED_CACHED: "false"
+      TORRENT_PRIVATE: "false"
+      TORRENT_QBITTORRENT_API_ENABLED: "false"
+      USENET_ENGINE: "false"
+      LOG_BUFFER_MAX_BYTES: "8388608"
+    cpus: 4
+    mem_limit: 3g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true
+    name: "${PROXY_NETWORK:?Set in .env}"

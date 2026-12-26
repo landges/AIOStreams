@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 import {
   BiCalendar,
+  BiPlanet,
   BiTv,
   BiGroup,
   BiDownload,
@@ -209,6 +210,17 @@ export function WebLayout() {
     isCurrent: pathname.startsWith('/calendar'),
     onClick: go(to.calendar()),
   };
+  const anime: SidebarItem[] = __ANILIBERTY__
+    ? [
+        {
+          id: 'anime',
+          name: t`Anime`,
+          iconType: BiPlanet,
+          isCurrent: pathname.startsWith('/anime'),
+          onClick: () => navigate(to.anime),
+        },
+      ]
+    : [];
   const inParty = !!useParty();
   const together: SidebarItem = {
     id: 'party',
@@ -252,6 +264,7 @@ export function WebLayout() {
       isCurrent: pathname.startsWith('/favourites'),
       onClick: go(to.favourites()),
     },
+    ...anime,
     ...(live ? [live] : []),
     calendar,
     activity,
@@ -421,6 +434,7 @@ export function WebLayout() {
             <MobileNav
               items={items}
               places={[
+                ...anime,
                 ...(live ? [live] : []),
                 ...(downloads ? [downloads] : []),
                 activity,

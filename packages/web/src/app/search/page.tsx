@@ -50,7 +50,7 @@ import { ItemMenu } from '@/components/media/item-menu';
 import { PeopleRow } from '@/components/media/people';
 
 const SUGGESTIONS = 5;
-const SEARCH_AFTER_MS = 1000;
+const SEARCH_AFTER_MS = 300;
 
 function nameWords(text: string): string[] {
   return (
@@ -88,17 +88,13 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const { stock } = useServerInfo();
   const collections = useSearch(query, 'BoxSet', stock);
   const episodes = useSearch(query, 'Episode', stock);
-  const collectionItems = collections.isPlaceholderData
-    ? []
-    : (collections.data?.Items ?? []);
-  const episodeItems = episodes.isPlaceholderData
-    ? []
-    : (episodes.data?.Items ?? []);
+  const collectionItems = collections.data?.Items ?? [];
+  const episodeItems = episodes.data?.Items ?? [];
   const suggesting = typed !== chosen && !link;
+  const hintTerm = useDebounce(typed, 200);
   const suggestions = useSearchSuggestions(
-    useDebounce(typed, 200),
-    SUGGESTIONS,
-    suggesting
+    hintTerm === typed && suggesting ? hintTerm : '',
+    SUGGESTIONS
   );
   const history = useSearchHistory(user.Id!);
   const choose = (picked: string) => {
@@ -126,13 +122,12 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   useKeyboardCompletions(hints.map((h) => h.Name ?? '').filter(Boolean));
   const searching = query.length >= 2;
   // The kinds answer at different speeds, so a row never shows the last term.
-  const movieItems = movies.isPlaceholderData ? [] : (movies.data?.Items ?? []);
-  const showItems = shows.isPlaceholderData ? [] : (shows.data?.Items ?? []);
-  const moviesLoading = movies.isLoading || movies.isPlaceholderData;
-  const showsLoading = shows.isLoading || shows.isPlaceholderData;
+  const mixedItems = mixed.data?.Items ?? [];
+  const movieItems = movies.data?.Items ?? [];
+  const showItems = shows.data?.Items ?? [];
   // Only people the term names; a search also matches aliases and near spellings.
   const queryWords = nameWords(query);
-  const named = (people.isPlaceholderData ? [] : (people.data?.Items ?? []))
+  const named = (people.data?.Items ?? [])
     .map((person) => ({ person, words: nameWords(person.Name ?? '') }))
     .filter(({ words }) =>
       queryWords.every((q) => words.some((w) => w.startsWith(q)))
@@ -153,16 +148,16 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
       }))}
     />
   );
-  const channelItems = channels.isPlaceholderData
-    ? []
-    : (channels.data?.Items ?? []);
+  const channelItems = channels.data?.Items ?? [];
   const loading =
-    (combine ? mixed.isLoading : moviesLoading || showsLoading) ||
+    (combine ? mixed.isLoading : movies.isLoading || shows.isLoading) ||
     people.isLoading ||
-    people.isPlaceholderData;
+    channels.isLoading ||
+    collections.isLoading ||
+    episodes.isLoading;
   const found =
     (combine
-      ? !!mixed.data?.Items?.length || !!named.length
+      ? !!mixedItems.length || !!named.length
       : !!movieItems.length || !!showItems.length || !!named.length) ||
     !!channelItems.length ||
     !!collectionItems.length ||
@@ -278,7 +273,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
             {peopleFirst && peopleRow}
             {combine ? (
               <MixedGrid
-                items={mixed.data?.Items ?? []}
+                items={mixedItems}
                 client={client}
                 loading={mixed.isLoading}
               />
@@ -288,14 +283,14 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                   id="search:movies"
                   title={t`Movies`}
                   items={movieItems}
-                  loading={moviesLoading}
+                  loading={movies.isLoading}
                   client={client}
                 />
                 <ResultRow
                   id="search:shows"
                   title={t`Shows`}
                   items={showItems}
-                  loading={showsLoading}
+                  loading={shows.isLoading}
                   client={client}
                 />
               </>
@@ -320,10 +315,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
             )}
             {!peopleFirst && peopleRow}
             {live && (
-              <ChannelRow
-                items={channelItems}
-                loading={channels.isLoading || channels.isPlaceholderData}
-              />
+              <ChannelRow items={channelItems} loading={channels.isLoading} />
             )}
           </CardPreviewHost>
         </div>

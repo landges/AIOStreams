@@ -24,7 +24,10 @@ import { landscapeUrls } from '@/lib/artwork/urls';
 import { href, itemPath, navigate, to } from '@/lib/paths';
 import { PageBody } from '@/components/shell/page';
 import { Artwork } from '@/components/media/cards';
-import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { useSearchParam } from '@/hooks/use-search-param';
+import { PillTabs } from '@/components/pill-tabs';
+import { useAnimeWeek } from '../anime/api';
+import { animeEntries, scheduleMonday, type CalendarEntry } from './anime';
 import { Anchor } from '@/components/anchor';
 
 function monthKey(d: Date): string {
@@ -78,17 +81,26 @@ function longDay(d: Date): string {
 }
 
 /** What spoiler blurring goes by; films aren't blurred. */
-const entryState = (item: BaseItemDto) => ({
+const entryState = (item: CalendarEntry) => ({
   'data-episode': item.Type === 'Episode' || undefined,
   'data-watched': item.UserData?.Played || undefined,
   'data-in-progress': (progressOf(item) ?? 0) > 0 || undefined,
 });
 
+function entryPath(item: CalendarEntry) {
+  return item.anime
+    ? to.animeRelease(
+        item.anime.id,
+        item.anime.published ? (item.IndexNumber ?? undefined) : undefined
+      )
+    : itemPath(item);
+}
+
 function EpisodeRow({
   item,
   onPick,
 }: {
-  item: BaseItemDto;
+  item: CalendarEntry;
   onPick?: () => void;
 }) {
   const { client } = useSession();
@@ -97,7 +109,7 @@ function EpisodeRow({
   const time = item.PremiereDate && airTime(item.PremiereDate);
   return (
     <Anchor
-      href={href(itemPath(item))}
+      href={href(entryPath(item))}
       data-ui="calendar-entry"
       {...entryState(item)}
       data-focus="own"
@@ -107,20 +119,42 @@ function EpisodeRow({
         played && 'text-[--muted]'
       )}
     >
-      <div className="relative aspect-video w-28 flex-none overflow-hidden rounded-lg bg-gray-900">
+      <div
+        className={cn(
+          'relative flex-none overflow-hidden rounded-lg bg-gray-900',
+          item.anime ? 'aspect-[2/3] w-14' : 'aspect-video w-28'
+        )}
+      >
         <Artwork
-          src={(width) => landscapeUrls(client, item, { maxWidth: width })}
+          src={
+            item.anime
+              ? item.anime.image
+              : (width) => landscapeUrls(client, item, { maxWidth: width })
+          }
           alt={itemTitle(item)}
         />
       </div>
       <div className="min-w-0">
-        <p className="truncate font-medium">{itemTitle(item)}</p>
-        <p className="truncate text-sm text-[--muted]">
+        <p
+          className={cn(
+            'font-medium',
+            item.anime ? 'line-clamp-2' : 'truncate'
+          )}
+        >
+          {itemTitle(item)}
+        </p>
+        <p className={cn('text-sm text-[--muted]', !item.anime && 'truncate')}>
           {subtitle && (
             <span data-ui="calendar-entry-subtitle">{subtitle}</span>
           )}
           {subtitle && time && ' · '}
           {time}
+          {item.anime && !item.anime.published && (
+            <>
+              {' '}
+              · <Trans>Expected</Trans>
+            </>
+          )}
         </p>
       </div>
     </Anchor>
@@ -132,7 +166,7 @@ const SHOWN_PER_DAY = 2;
 function airingDays(
   days: Date[],
   month: number,
-  byDay: Map<string, BaseItemDto[]>
+  byDay: Map<string, CalendarEntry[]>
 ) {
   const today = dayKey(new Date());
   const shown = days.filter(
@@ -151,14 +185,14 @@ function DayCell({
   onOpen,
 }: {
   day: Date;
-  items: BaseItemDto[];
+  items: CalendarEntry[];
   outside: boolean;
   today: boolean;
   start: boolean;
   onOpen(): void;
 }) {
   const { client } = useSession();
-  const [hovered, setHovered] = React.useState<BaseItemDto>();
+  const [hovered, setHovered] = React.useState<CalendarEntry>();
   const listed = items.slice(0, SHOWN_PER_DAY);
   const shown = hovered ?? items[0];
   const extra = items.length - SHOWN_PER_DAY;
@@ -200,8 +234,11 @@ function DayCell({
               )}
             >
               <Artwork
-                src={(width) =>
-                  landscapeUrls(client, item, { maxWidth: width })
+                src={
+                  item.anime
+                    ? item.anime.image
+                    : (width) =>
+                        landscapeUrls(client, item, { maxWidth: width })
                 }
                 alt=""
               />
@@ -224,7 +261,7 @@ function DayCell({
         {listed.map((item) => (
           <li key={item.Id}>
             <Anchor
-              href={href(itemPath(item))}
+              href={href(entryPath(item))}
               data-ui="calendar-entry"
               {...entryState(item)}
               data-focus="own"
@@ -244,6 +281,8 @@ function DayCell({
               <p className="truncate text-xs text-[--muted]">
                 {[
                   episodeCode(item.ParentIndexNumber, item.IndexNumber),
+                  item.anime && 'AniLiberty',
+                  item.anime && !item.anime.published && t`Expected`,
                   item.PremiereDate && airTime(item.PremiereDate),
                 ]
                   .filter(Boolean)
@@ -252,9 +291,7 @@ function DayCell({
             </Anchor>
           </li>
         ))}
-        {extra > 0 && (
-          <li className="px-1 text-xs text-[--muted]">+{extra} more</li>
-        )}
+        {extra > 0 && <li className="px-1 text-xs text-[--muted]">+{extra}</li>}
       </ol>
     </div>
   );
@@ -268,7 +305,7 @@ function MonthGrid({
 }: {
   days: Date[];
   month: number;
-  byDay: Map<string, BaseItemDto[]>;
+  byDay: Map<string, CalendarEntry[]>;
   onOpen(day: Date): void;
 }) {
   const { today, shown, at } = airingDays(days, month, byDay);
@@ -316,7 +353,7 @@ function Agenda({
 }: {
   days: Date[];
   month: number;
-  byDay: Map<string, BaseItemDto[]>;
+  byDay: Map<string, CalendarEntry[]>;
   current: boolean;
 }) {
   const { today, shown, at } = airingDays(days, month, byDay);
@@ -392,14 +429,35 @@ export function CalendarPage({ month }: { month?: string }) {
   from.setDate(from.getDate() - 1);
   const until = new Date(days[days.length - 1]);
   until.setDate(until.getDate() + 2);
-  const calendar = useCalendar(from, until);
-
-  const byDay = new Map<string, BaseItemDto[]>();
-  for (const item of calendar.data?.Items ?? []) {
+  const [filter, setFilter] = useSearchParam('source');
+  const source =
+    __ANILIBERTY__ && (filter === 'anime' || filter === 'mine')
+      ? filter
+      : undefined;
+  const mine = source !== 'anime';
+  const monday = scheduleMonday(new Date());
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const includeAnime =
+    __ANILIBERTY__ && source !== 'mine' && monday < until && sunday >= from;
+  const calendar = useCalendar(from, until, mine);
+  const week = useAnimeWeek(includeAnime, dayKey(monday));
+  const loading =
+    (mine && calendar.isLoading) || (includeAnime && week.isLoading);
+  const byDay = new Map<string, CalendarEntry[]>();
+  const entries = [
+    ...(mine ? (calendar.data?.Items ?? []) : []),
+    ...(includeAnime ? animeEntries(week.data ?? [], monday) : []),
+  ];
+  for (const item of entries) {
     if (!item.PremiereDate) continue;
     const key = dayKey(airDay(item.PremiereDate));
     byDay.set(key, [...(byDay.get(key) ?? []), item]);
   }
+  for (const rows of byDay.values())
+    rows.sort(
+      (a, b) => Date.parse(a.PremiereDate!) - Date.parse(b.PremiereDate!)
+    );
   const inMonth = days.some(
     (d) => d.getMonth() === first.getMonth() && byDay.has(dayKey(d))
   );
@@ -407,7 +465,8 @@ export function CalendarPage({ month }: { month?: string }) {
   const go = (offset: number) =>
     navigate(
       to.calendar(
-        monthKey(new Date(first.getFullYear(), first.getMonth() + offset, 1))
+        monthKey(new Date(first.getFullYear(), first.getMonth() + offset, 1)),
+        source
       ),
       { replace: true }
     );
@@ -447,7 +506,7 @@ export function CalendarPage({ month }: { month?: string }) {
             >
               {dateFormat({ month: 'long', year: 'numeric' }).format(first)}
             </span>
-            {calendar.isLoading && (
+            {loading && (
               <Spinner
                 data-ui="calendar-loading"
                 className="ms-2 hidden size-5 md:inline"
@@ -460,46 +519,71 @@ export function CalendarPage({ month }: { month?: string }) {
               size="sm"
               intent="gray-outline"
               className="rounded-full"
-              onClick={() => navigate(to.calendar(), { replace: true })}
+              onClick={() =>
+                navigate(to.calendar(undefined, source), { replace: true })
+              }
             >
               <Trans>Today</Trans>
             </Button>
           )}
         </div>
 
-        {calendar.isError ? (
-          <LuffyError title={t`Could not load the calendar`} />
-        ) : (
-          <>
-            <div className="hidden md:block">
-              <MonthGrid
-                days={days}
-                month={first.getMonth()}
-                byDay={byDay}
-                onOpen={setOpenDay}
-              />
-            </div>
-            <div className="md:hidden">
-              {calendar.isLoading ? (
-                <LoadingSpinner />
-              ) : (
-                <Agenda
-                  key={monthKey(first)}
-                  days={days}
-                  month={first.getMonth()}
-                  byDay={byDay}
-                  current={current}
-                />
-              )}
-            </div>
-            {!calendar.isLoading && !inMonth && (
-              <p className="text-[--muted]">
+        {__ANILIBERTY__ && (
+          <div className="space-y-2">
+            <PillTabs
+              name="calendar-source"
+              options={[
+                { value: 'all', label: t`All` },
+                { value: 'mine', label: t`Mine` },
+                { value: 'anime', label: t`Anime` },
+              ]}
+              value={source ?? 'all'}
+              onChange={(value) =>
+                setFilter(value === 'all' ? undefined : value)
+              }
+            />
+            {source === 'anime' && (
+              <p className="text-sm text-[--muted]">
                 <Trans>
-                  Nothing airs this month from your shows or watchlist.
+                  AniLiberty publishes a schedule for the current week only.
                 </Trans>
               </p>
             )}
-          </>
+          </div>
+        )}
+        {includeAnime && week.isError && (
+          <Button intent="gray-outline" onClick={() => void week.refetch()}>
+            <Trans>Retry AniLiberty schedule</Trans>
+          </Button>
+        )}
+        {mine && calendar.isError && (
+          <LuffyError title={t`Could not load the calendar`} />
+        )}
+        <div className="hidden md:block">
+          <MonthGrid
+            days={days}
+            month={first.getMonth()}
+            byDay={byDay}
+            onOpen={setOpenDay}
+          />
+        </div>
+        <div className="md:hidden">
+          {loading && !inMonth ? (
+            <LoadingSpinner />
+          ) : (
+            <Agenda
+              key={monthKey(first) + (source ?? 'all')}
+              days={days}
+              month={first.getMonth()}
+              byDay={byDay}
+              current={current}
+            />
+          )}
+        </div>
+        {!loading && !inMonth && mine && !calendar.isError && (
+          <p className="text-[--muted]">
+            <Trans>Nothing airs this month from your shows or watchlist.</Trans>
+          </p>
         )}
       </div>
       <Modal

@@ -18,6 +18,7 @@ import { HomePage } from './app/home/page';
 import { DiscoverIndex, DiscoverPage } from './app/discover/page';
 import { FavouritesPage } from './app/favourites/page';
 import { CalendarPage } from './app/calendar/page';
+import { AnimePage, AnimeReleasePage } from './app/anime/page';
 import { LiveTvPage } from './app/live-tv/page';
 import { SearchPage } from './app/search/page';
 import { ItemPage } from './app/item/page';
@@ -85,6 +86,22 @@ const liveRoute = createRoute({
   staticData: {
     page: ({ search }) => (
       <LiveTvPage group={search.group} view={search.view} />
+    ),
+  },
+});
+
+const animeRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/anime',
+  staticData: { page: () => <AnimePage /> },
+});
+
+const animeReleaseRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/anime/$releaseId',
+  staticData: {
+    page: ({ params }) => (
+      <AnimeReleasePage key={params.releaseId} id={Number(params.releaseId)} />
     ),
   },
 });
@@ -266,6 +283,7 @@ const routeTree = rootRoute.addChildren([
     favouritesRoute,
     liveRoute,
     calendarRoute,
+    ...(__ANILIBERTY__ ? [animeRoute, animeReleaseRoute] : []),
     settingsRoute,
     searchRoute,
     discoverIndexRoute,

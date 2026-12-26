@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Приглашения · AIOStreams</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui,sans-serif; background:#0b0c14; color:#f3f4ff }
+  body { max-width: 720px; margin: 6vh auto; padding: 0 20px }
+  a, small, p { color: #b7bad1 }
+  h1 { margin-bottom:0; font-size:clamp(1.6rem,5vw,2.1rem) }
+  button { cursor:pointer; padding:10px 18px; background:#bcb8ff; color:#191633; font:inherit; font-weight:600; border:0; border-radius:2rem }
+  button:disabled { opacity:.5 }
+  li button { background:#312333; color:#ffb6bc; font-size:.9rem }
+  section, li { padding:18px; background:#181a28; border-radius:16px; margin-top:12px }
+  input { font: bold clamp(.84rem,3.8vw,1.3rem) monospace; background:transparent; color:#dad9ff; width:100%; border:0; padding:10px 0 }
+  ul { padding:0 }
+  li { display:flex; align-items:center; justify-content:space-between; gap:1rem }
+  small { display:block }
+  [role=alert] { color:#ffb6bc }
+</style>
+<a href="/dashboard">← Панель управления</a>
+<h1>Приглашения в медиатеку</h1>
+<p>Код действует 7 дней для одной регистрации. Передайте его только тому, кому хотите открыть доступ.</p>
+<button id="issue">Создать приглашение</button>
+<section id="result" hidden>
+  <label>Одноразовый код<input id="code" readonly></label>
+  <small>Нажмите на код, чтобы выделить. После обновления страницы он исчезнет.</small>
+</section>
+<p role="alert"></p>
+<ul aria-live="polite"></ul>
+<script>
+  const list = document.querySelector('ul');
+  const alertLine = document.querySelector('[role=alert]');
+  const issue = document.querySelector('#issue');
+  const result = document.querySelector('#result');
+  const code = document.querySelector('#code');
+  code.onclick = () => code.select();
+  const date = ms => new Date(ms).toLocaleString('ru-RU', {dateStyle:'short', timeStyle:'short'});
+  async function load() {
+    const response = await fetch('/invitations/list', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw Error();
+    const rows = await response.json();
+    list.replaceChildren();
+    if (!rows.length) list.textContent = 'Приглашений пока нет.';
+    for (const row of rows) {
+      const item = document.createElement('li');
+      const info = document.createElement('div');
+      const status = document.createElement('small');
+      info.textContent = '№' + row.id + ' · ' + date(row.created);
+      status.textContent = row.used ? 'Регистрация · ' + row.username + ' · ' + date(row.used)
+        : row.revoked ? 'Отозвано' : row.expires <= Date.now() ? 'Срок истёк' : 'Действует до ' + date(row.expires);
+      info.append(status);
+      item.append(info);
+      if (!row.used && !row.revoked && row.expires > Date.now()) {
+        const revoke = document.createElement('button');
+        revoke.textContent = 'Отозвать';
+        revoke.onclick = () => change({action:'revoke', id:row.id});
+        item.append(revoke);
+      }
+      list.append(item);
+    }
+  }
+  async function change(body) {
+    document.querySelectorAll('button').forEach(button => button.disabled = true);
+    alertLine.textContent = '';
+    try {
+      const response = await fetch('/invitations', {
+        method:'POST', headers:{ 'Content-Type':'application/json', 'X-Home-Admin':'1', Accept:'application/json' },
+        body:JSON.stringify(body)
+      });
+      if (!response.ok) throw Error();
+      if (body.action === 'issue') {
+        code.value = (await response.json()).code;
+        result.hidden = false;
+        code.select();
+      } else {
+        result.hidden = true;
+        code.value = '';
+      }
+      await load();
+    } catch {
+      alertLine.textContent = 'Проверьте вход администратора и профиль Home. Обновите страницу.';
+    } finally {
+      document.querySelectorAll('button').forEach(button => button.disabled = false);
+    }
+  }
+  issue.onclick = () => change({action:'issue'});
+  load().catch(() => alertLine.textContent = 'Не удалось загрузить список. Обновите страницу.');
+</script>
+</html>

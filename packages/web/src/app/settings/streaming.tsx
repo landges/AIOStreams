@@ -63,7 +63,7 @@ function CacheRow({ streams }: { streams: EngineStreams }) {
 }
 
 /** Turning it on asks first, as it shows this device's address to strangers. */
-function TorrentSwitch() {
+export function TorrentSwitch() {
   const [enabled, setEnabled] = useSetting(settings.p2p.enabled);
   const [asking, setAsking] = React.useState(false);
   return (
