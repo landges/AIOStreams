@@ -33,22 +33,25 @@ val bundleWebApp = tasks.register<BundleWebApp>("bundleWebApp") {
 }
 
 val inspectable = providers.gradleProperty("aiostreams.inspectable").map(String::toBoolean).getOrElse(false)
+val ruBuild = providers.gradleProperty("aiostreams.ru").map(String::toBoolean).getOrElse(false)
 
 android {
     namespace = "io.github.viren070.aiostreams"
 
     defaultConfig {
-        applicationId = "io.github.viren070.aiostreams"
+        applicationId = if (ruBuild) "io.github.viren070.aiostreams.ru" else "io.github.viren070.aiostreams"
         // CI names nightlies and counts builds; release-please keeps version.txt.
         versionName = providers.gradleProperty("aiostreams.version")
             .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.map(String::trim))
             .get()
         versionCode = providers.gradleProperty("aiostreams.versionCode").map(String::toInt).getOrElse(1)
         buildConfigField("String", "WEB_URL", "\"\"")
+        val repo = if (ruBuild) "landges" else "Viren070"
         val feed = providers.gradleProperty("aiostreams.updateFeed")
-            .getOrElse("https://github.com/Viren070/AIOStreams/releases/download")
+            .getOrElse("https://github.com/$repo/AIOStreams/releases/download")
         buildConfigField("String", "UPDATE_FEED", "\"$feed\"")
-        resValue("string", "app_name", "AIOStreams")
+        buildConfigField("boolean", "RU_BUILD", "$ruBuild")
+        resValue("string", "app_name", if (ruBuild) "AIOStreams RU" else "AIOStreams")
         buildConfigField("boolean", "INSPECTABLE", "$inspectable")
     }
 

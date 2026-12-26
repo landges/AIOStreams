@@ -1,5 +1,14 @@
 # Обновление AIOStreams RU на Android
 
+Скачайте [подписанный APK для ARM64](https://github.com/landges/AIOStreams/releases/tag/ru-android)
+и установите его поверх AIOStreams RU. Для перехода со старого канала это нужно
+сделать один раз. В настройках приложения проверьте название канала
+«AIOStreams RU · landges/AIOStreams». Обновления берутся из
+[update.json](https://github.com/landges/AIOStreams/releases/download/ru-android/update.json).
+Ночных сборок RU нет.
+
+## Сборка и публикация
+
 Для установленного **AIOStreams RU** на ARM64 запустите в корне проекта
 
 ```powershell
@@ -7,7 +16,9 @@ python packages/android/build-ru.py
 ```
 
 Скрипт собирает текущий интерфейс из `packages/web` вместе с переводом
-`src/locales/ru.po`. Нативная часть остаётся от AIOStreams RU 0.22.1.
+`src/locales/ru.po`. Нативная основа остаётся от AIOStreams RU 0.22.1.
+RuUpdater.java меняет в шаблоне канал обновления и номер сборки для сравнения
+с лентой. Старый шаблон проверяется по SHA-256 до начала сборки.
 Изменения Kotlin, Rust и ресурсов Android требуют отдельной сборки из исходников.
 
 Скрипт включает раздел «Аниме» через `AIOSTREAMS_RU_ANIME=1`. Он доступен
@@ -21,6 +32,16 @@ python packages/android/build-ru.py
 В конце скрипт печатает путь к проверенному APK в `packages/android/out`.
 Последнее число в имени файла — `versionCode`. Оно растёт при новых сборках,
 хотя видимая версия нативной части остаётся 0.22.1.
+
+В том же каталоге создаётся update.json. Для следующего релиза загрузите
+новый APK с уникальным именем в релиз ru-android репозитория landges/AIOStreams.
+Проверьте доступность файла, затем замените update.json. Сохраните предыдущий APK
+для клиентов, которые ещё используют старый манифест. Публикуйте только эти
+два файла. Обычный push в Git не выпускает APK.
+
+При полной нативной сборке используйте `-Paiostreams.ru=true`, прежний ключ
+и `-Paiostreams.versionCode` больше текущего номера в ленте. Задайте этот
+же номер в AIOSTREAMS_RU_BUILD при сборке веб-интерфейса.
 
 Откройте APK на телефоне и выберите **Обновить**. Если Android предлагает
 установить вторую копию или удалить старую, отмените установку. Сохраните
@@ -46,7 +67,8 @@ python packages/android/build-ru.py
 ## Инструменты
 
 Нужны Python 3.9+, Node.js 24, pnpm 11, зависимости веб-приложения,
-`java` и `keytool` в PATH, а также Android SDK Build Tools 35.0.0.
+JDK 11+ с `java` и `keytool` в PATH, Android SDK Build Tools 35.0.0
+и Command-line Tools с библиотекой smali-dexlib2 3.x.
 Путь к SDK берётся из `ANDROID_HOME` или из `%LOCALAPPDATA%\Android\Sdk`.
 После чистого клонирования установите зависимости из корня проекта
 

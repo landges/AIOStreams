@@ -8,7 +8,7 @@ const status = bridgeStore('update-state');
 function check(channel: UpdateChannelSetting): void {
   appBridge()?.send({
     type: 'update-check',
-    channel: channel === 'installed' ? null : channel,
+    channel: __RU_BUILD__ ? 'stable' : channel === 'installed' ? null : channel,
   });
 }
 

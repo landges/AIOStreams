@@ -2,6 +2,7 @@
 
 import getpass
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -25,6 +26,8 @@ CERT_SHA256 = "850999cc9b77208b00d845774ce3ef67a537116b0ce294defb9eaeac6253be8f"
 PACKAGE = "io.github.viren070.aiostreams.ru"
 BASE_CODE = 1554598
 PREFIX = "AIOStreams-0.22.1-ru-arm64-v8a-"
+FEED = "https://github.com/landges/AIOStreams/releases/download/"
+TAG = "ru-android"
 SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "AppData/Local/Android/Sdk"))
 TOOLS = SDK / "build-tools" / "35.0.0"
 SIGNER = ["java", "-jar", TOOLS / "lib" / "apksigner.jar"]
@@ -54,6 +57,29 @@ def next_code() -> int:
     return code
 
 
+def update_checker(dex: bytes, work: Path, code: int) -> bytes:
+    # Use the SDK's DEX reader/writer so the string pool and offsets stay valid.
+    libs = SDK / "cmdline-tools"
+    jar = next(libs.rglob("smali-dexlib2-*.jar"), None)
+    if not jar:
+        raise SystemExit("Install Android SDK Command-line Tools with smali-dexlib2.")
+    lib = next(parent for parent in jar.parents if parent.name == "lib")
+    jars = [jar, *lib.rglob("guava-[0-9]*.jar"), *lib.rglob("failureaccess-*.jar")]
+    source, result = work / "base.dex", work / "ru.dex"
+    source.write_bytes(dex)
+    subprocess.run([
+        "java", "-cp", os.pathsep.join(map(str, jars)), ANDROID / "RuUpdater.java",
+        source, result, str(BASE_CODE), str(code), FEED, TAG,
+    ], check=True)
+    subprocess.run([TOOLS / "dexdump", "-c", result], check=True)
+    updated = result.read_bytes()
+    if (FEED.encode() not in updated or TAG.encode() not in updated
+            or b"Viren070/AIOStreams/releases/download" in updated
+            or struct.pack("<I", code) not in updated):
+        raise SystemExit("Invalid RU update feed or version code.")
+    return updated
+
+
 def repack(target: Path, code: int) -> None:
     # Only the versionCode integer changes in the pinned binary XML. Keep the
     # original package, provider authorities, permission and launcher label.
@@ -66,7 +92,9 @@ def repack(target: Path, code: int) -> None:
             if name.startswith("assets/web/") or name in signatures:
                 continue
             data = src.read(item)
-            if name == "AndroidManifest.xml":
+            if name == "classes.dex":
+                data = update_checker(data, target.parent, code)
+            elif name == "AndroidManifest.xml":
                 if data.count(old) != 1:
                     raise SystemExit("Unexpected versionCode in the RU manifest.")
                 data = data.replace(old, new)
@@ -96,11 +124,12 @@ def main() -> None:
     pnpm = shutil.which("pnpm")
     if not pnpm:
         raise SystemExit("pnpm is missing from PATH.")
+    code = next_code()
     subprocess.run(
         [pnpm, "--config.verify-deps-before-run=false", "-F",
          "@aiostreams/web", "build:standalone"],
         cwd=ANDROID.parents[1],
-        env={**os.environ, "AIOSTREAMS_RU_ANIME": "1"},
+        env={**os.environ, "AIOSTREAMS_RU_ANIME": "1", "AIOSTREAMS_RU_BUILD": str(code)},
         check=True,
     )
     if not (WEB / "index.html").is_file() or not any(
@@ -110,7 +139,6 @@ def main() -> None:
         raise SystemExit("Missing web build or Russian translation.")
 
     OUT.mkdir(exist_ok=True)
-    code = next_code()
     result = OUT / f"{PREFIX}{code}.apk"
     with tempfile.TemporaryDirectory(dir=OUT) as work:
         unsigned = Path(work) / "unsigned.apk"
@@ -129,6 +157,16 @@ def main() -> None:
         verify(signed, code)
         subprocess.run([TOOLS / "zipalign", "-c", "-P", "16", "4", signed], check=True)
         signed.rename(result)
+    manifest = {
+        "version": f"0.22.1-ru.{code}",
+        "versionCode": code,
+        "apks": {"arm64-v8a": {
+            "name": result.name,
+            "sha256": hashlib.sha256(result.read_bytes()).hexdigest(),
+            "size": result.stat().st_size,
+        }},
+    }
+    (OUT / "update.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {PACKAGE} (versionCode {code})\n{result}")
 
 

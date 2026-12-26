@@ -121,7 +121,12 @@ class Updater(
         ready?.let { return@execute report("ready", it.version) }
         report("checking")
         try {
-            val feed = "${BuildConfig.UPDATE_FEED}/${if (channel == "nightly") "android-nightly" else "android"}"
+            val tag = when {
+                BuildConfig.RU_BUILD -> "ru-android"
+                channel == "nightly" -> "android-nightly"
+                else -> "android"
+            }
+            val feed = "${BuildConfig.UPDATE_FEED}/$tag"
             val update = Json.parseToJsonElement(fetch("$feed/update.json").use { it.body.string() }).jsonObject
             val version = update["version"]!!.jsonPrimitive.content
             // Android installs nothing older, so leaving nightlies waits for the next release.

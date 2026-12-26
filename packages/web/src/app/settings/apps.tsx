@@ -37,16 +37,22 @@ function UpdatesCard({ updates }: { updates: AppUpdates }) {
   const button = 'w-full rounded-full sm:w-auto';
   return (
     <SettingsCard name="updates" title={t`Updates`} holds="local">
-      <Select
-        label={t`Channel`}
-        help={t`Nightly builds come from every change, ahead of releases, and can break.`}
-        options={[
-          { value: 'stable', label: t`Stable` },
-          { value: 'nightly', label: t`Nightly` },
-        ]}
-        value={channel}
-        onValueChange={(v) => setSetting(v as 'stable' | 'nightly')}
-      />
+      {__RU_BUILD__ ? (
+        <SettingsRow label={t`Channel`} help="AIOStreams RU · landges/AIOStreams">
+          <Trans>Stable</Trans>
+        </SettingsRow>
+      ) : (
+        <Select
+          label={t`Channel`}
+          help={t`Nightly builds come from every change, ahead of releases, and can break.`}
+          options={[
+            { value: 'stable', label: t`Stable` },
+            { value: 'nightly', label: t`Nightly` },
+          ]}
+          value={channel}
+          onValueChange={(v) => setSetting(v as 'stable' | 'nightly')}
+        />
+      )}
       <SettingsRow label={t`Status`} help={updateStatus(update, updates)}>
         {update?.state === 'ready' ? (
           <Button intent="white" className={button} onClick={updates.apply}>

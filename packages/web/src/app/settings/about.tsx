@@ -25,7 +25,7 @@ const links = () => [
   {
     name: t`Source code`,
     help: t`Where the app is made, and where to report a problem.`,
-    url: REPO_URL,
+    url: __RU_BUILD__ ? 'https://github.com/landges/AIOStreams/tree/ru' : REPO_URL,
   },
   {
     name: t`Documentation`,
@@ -59,7 +59,10 @@ export function AboutSection() {
     [t`Web app`, __APP_COMMIT__],
     ...(shell
       ? ([
-          [currentHost().app?.label ?? shell.platform, shell.app],
+          [
+            currentHost().app?.label ?? shell.platform,
+            __RU_BUILD__ ? `${shell.app}-ru.${__RU_BUILD__}` : shell.app,
+          ],
           ...(shell.player && !shell.mpv
             ? [[t`Player`, shell.player]]
             : [

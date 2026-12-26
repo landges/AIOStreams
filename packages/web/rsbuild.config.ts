@@ -167,6 +167,9 @@ export default defineConfig(async ({ envMode }) => {
     // Read by @aiostreams/ui components.
     'process.env.NEXT_PUBLIC_PLATFORM': JSON.stringify(''),
     __STANDALONE__: JSON.stringify(standalone),
+      __RU_BUILD__: JSON.stringify(
+        standalone ? process.env.AIOSTREAMS_RU_BUILD || '' : ''
+      ),
     __ANILIBERTY__: JSON.stringify(
       standalone && process.env.AIOSTREAMS_RU_ANIME === '1'
     ),

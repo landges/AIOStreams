@@ -2,6 +2,8 @@
 
 /** True in the standalone build, which picks its server instead of being served by one. */
 declare const __STANDALONE__: boolean;
+/** Build number in separately signed AIOStreams RU APKs only. */
+declare const __RU_BUILD__: string;
 /** The RU APK opts in to AniLiberty's public catalogue and schedule. */
 declare const __ANILIBERTY__: boolean;
 
